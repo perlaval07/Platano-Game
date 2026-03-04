@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍌 Plátano Saltarín</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+        }
+
+        #gameWrapper {
+            text-align: center;
+        }
+
+        h1 {
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #game {
+            width: 800px;
+            height: 400px;
+            background: linear-gradient(180deg, #87CEEB 0%, #90EE90 100%);
+            position: relative;
+            border: 4px solid #333;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        #player {
+            position: absolute;
+            left: 30px;
+            font-size: 45px;
+            z-index: 10;
+            user-select: none;
+        }
+
+        .obstacle {
+            position: absolute;
+            top: 300px;
+        }
+
+        .obs-licuadora {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+        }
+
+        .obs-vaso {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+        }
+
+        .obs-lonchera {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+        }
+
+        #ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 60px;
+            background: brown;
+            background-image: linear-gradient(90deg, #654321 25%, #8B5A2B 25%, #8B5A2B 50%, #654321 50%, #654321 75%, #8B5A2B 75%);
+            background-size: 40px 40px;
+        }
+
+        #ui {
+            position: absolute;
+            top: 15px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+        }
+
+        .ui-box {
+            background: rgba(255,255,255,0.9);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 18px;
+            color: #333;
+        }
+
+        #gameOver {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95);
+            color: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 200;
+            min-width: 300px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+        }
+
+        #gameOver h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+            color: #FFD700;
+        }
+
+        #gameOver p {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        #gameOver button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+        }
+
+        #gameOver button:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+
+        .instructions {
+            color: white;
+            margin-top: 15px;
+            font-size: 1.05em;
+            line-height: 1.6;
+        }
+
+        .key {
+            background: rgba(255,255,255,0.3);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameWrapper">
+        <h1>🍌 Plátano Saltarín 🍌</h1>
+        <div id="game">
+            <div id="ui">
+                <div class="ui-box">Evitados: <span id="score">0</span></div>
+                <div class="ui-box">Tiempo: <span id="timer">60</span>s</div>
+            </div>
+            <div id="player">🍌</div>
+            <div id="ground"></div>
+            <div id="gameOver">
+                <h2 id="resultTitle">Game Over</h2>
+                <p>Obstáculos evitados: <span id="finalScore">0</span></p>
+                <p id="resultMsg"></p>
+                <button onclick="location.reload()">Jugar de Nuevo</button>
+            </div>
+        </div>
+        <div class="instructions">
+            <p>Presiona <span class="key">ESPACIO</span> para saltar</p>
+            <p>Esquiva 🍽️ plato, 🥛 leche y 🧰 caja</p>
+            <p>¡Resiste 60 segundos!</p>
+        </div>
+    </div>
+
+    <script>
+        const game = document.getElementById('game');
+        const player = document.getElementById('player');
+        const scoreEl = document.getElementById('score');
+        const timerEl = document.getElementById('timer');
+        const gameOverDiv = document.getElementById('gameOver');
+        const gameOverTitle = document.getElementById('resultTitle');
+        const finalScoreEl = document.getElementById('finalScore');
+        const resultMsg = document.getElementById('resultMsg');
+
+        // Game variables
+        let playerY = 320;
+        const playerX = 30;
+        const playerWidth = 35;
+        const playerHeight = 40;
+        let velocityY = 0;
+        const gravity = 0.5;
+        let isJumping = false;
+        let score = 0;
+        let timeLeft = 60;
+        let gameActive = true;
+        const obstacles = [];
+        let obstacleCount = 0;
+
+        const groundY = 320;
+
+        // Update player position
+        function updatePlayer() {
+            // Apply gravity
+            velocityY += gravity;
+            playerY += velocityY;
+
+            // Ground collision
+            if (playerY >= groundY) {
+                playerY = groundY;
+                velocityY = 0;
+                isJumping = false;
+            }
+
+            // Update DOM
+            player.style.top = playerY + 'px';
+        }
+
+        // Jump
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' && !isJumping && gameActive) {
+                e.preventDefault();
+                velocityY = -12;
+                isJumping = true;
+            }
+        });
+
+        // Create obstacle
+        function createObstacle() {
+            const type = Math.floor(Math.random() * 3);
+            const obstacle = {
+                x: game.offsetWidth,
+                el: document.createElement('div')
+            };
+
+            obstacle.el.className = 'obstacle';
+            obstacle.width = 80;
+            obstacle.height = 80;
+
+            if (type === 0) {
+                obstacle.el.innerHTML = '<div class="obs-licuadora">🍽️</div>';
+                obstacle.width = 80;
+            } else if (type === 1) {
+                obstacle.el.innerHTML = '<div class="obs-vaso">🥛</div>';
+                obstacle.width = 80;
+            } else {
+                obstacle.el.innerHTML = '<div class="obs-lonchera">🧰</div>';
+                obstacle.width = 80;
+            }
+
+            game.appendChild(obstacle.el);
+            obstacles.push(obstacle);
+        }
+
+        // Crear explosión de confeti
+        function crearConfeti() {
+            const confetis = ['🎉', '✨', '🌟', '⭐', '💫', '🎊'];
+            for (let i = 0; i < 30; i++) {
+                const confeti = document.createElement('div');
+                confeti.textContent = confetis[Math.floor(Math.random() * confetis.length)];
+                confeti.style.position = 'absolute';
+                confeti.style.fontSize = Math.random() * 20 + 20 + 'px';
+                confeti.style.left = Math.random() * game.offsetWidth + 'px';
+                confeti.style.top = '0px';
+                confeti.style.pointerEvents = 'none';
+                confeti.style.zIndex = '150';
+                game.appendChild(confeti);
+
+                const velocidadX = (Math.random() - 0.5) * 8;
+                const velocidadY = Math.random() * 5 + 3;
+                const rotacion = Math.random() * 360;
+                let posX = parseFloat(confeti.style.left);
+                let posY = 0;
+                let rotActual = 0;
+
+                const animarConfeti = setInterval(() => {
+                    posX += velocidadX;
+                    posY += velocidadY;
+                    rotActual += 5;
+
+                    confeti.style.left = posX + 'px';
+                    confeti.style.top = posY + 'px';
+                    confeti.style.transform = 'rotate(' + rotActual + 'deg)';
+                    confeti.style.opacity = 1 - (posY / 400);
+
+                    if (posY > 400) {
+                        clearInterval(animarConfeti);
+                        confeti.remove();
+                    }
+                }, 30);
+            }
+        }
+
+        // Move obstacles
+        function moveObstacles() {
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= 6;
+                obs.el.style.left = obs.x + 'px';
+
+                // Check collision
+                if (checkCollision(obs)) {
+                    endGame(false);
+                    return;
+                }
+
+                // Remove off-screen
+                if (obs.x < -60) {
+                    obs.el.remove();
+                    obstacles.splice(i, 1);
+                    score++;
+                    scoreEl.textContent = score;
+                    
+                    // Confeti cada 10 obstáculos
+                    if (score % 10 === 0) {
+                        crearConfeti();
+                    }
+                }
+            }
+        }
+
+        // Collision detection
+        function checkCollision(obs) {
+            const playerRight = playerX + playerWidth;
+            const playerBottom = playerY + playerHeight;
+            const obsRight = obs.x + obs.width;
+            const obsY = 300;
+            const obsBottom = obsY + 80;
+
+            return !(playerRight < obs.x || playerX > obsRight || playerBottom < obsY || playerY > obsBottom);
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (gameActive) {
+                updatePlayer();
+                moveObstacles();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Spawn obstacles
+        let spawnInterval = setInterval(() => {
+            if (gameActive) {
+                createObstacle();
+            }
+        }, 2000);
+
+        // Timer
+        let timerInterval = setInterval(() => {
+            if (gameActive) {
+                timeLeft--;
+                timerEl.textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    endGame(true);
+                }
+            }
+        }, 1000);
+
+        // End game
+        function endGame(won) {
+            gameActive = false;
+            clearInterval(spawnInterval);
+            clearInterval(timerInterval);
+
+            if (won) {
+                gameOverTitle.textContent = '🎉 ¡GANASTE! 🎉';
+                resultMsg.textContent = '¡Sobreviviste 60 segundos!';
+                resultMsg.style.color = '#FFD700';
+            } else {
+                gameOverTitle.textContent = '💥 ¡CONVERTIDO EN LICUADO! 💥';
+                resultMsg.textContent = 'Duraste ' + (60 - timeLeft) + ' segundos';
+                resultMsg.style.color = '#FF6B6B';
+            }
+
+            finalScoreEl.textContent = score;
+            gameOverDiv.style.display = 'block';
+        }
+
+        // Start game
+        gameLoop();
+    </script>
+</body>
+</html>
